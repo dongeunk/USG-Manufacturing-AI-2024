@@ -1,6 +1,7 @@
 import torch
 import numpy as np
 import os
+from pathlib import Path
 import pandas as pd
 from PIL import Image, ImageEnhance
 import random
@@ -25,11 +26,11 @@ def Set_Seed(seed):
     np.random.seed(seed)
     # PyTorch Randomness
     torch.manual_seed(seed)
-    torch.cuda.manual_seed(seed) 
+    torch.cuda.manual_seed(seed)
     # CuDNN Randomness
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = True
-    
+
 Set_Seed(config.seed)
 
 # 무작위 시드 설정 (재현성 보장)
@@ -38,8 +39,13 @@ random.seed(random_seed)
 np.random.seed(random_seed)
 
 # 경로 설정
-train_images_dir = "/home/hayn08/Project/train" 
-train_labels_file = "/home/hayn08/Project/train_labels.csv"
+
+# 원본이 아닌 별도 작업 사본을 지정한다. 증강은 사본의 이미지와 라벨을 갱신한다.
+work_dir = Path(os.environ["USG_TASK1_WORK_DIR"])
+output_dir = Path("outputs/task1")
+output_dir.mkdir(parents=True, exist_ok=True)
+train_images_dir = work_dir / 'train'
+train_labels_file = work_dir / 'train_labels.csv'
 os.makedirs(train_images_dir, exist_ok=True)
 
 # Train 라벨 불러오기
@@ -99,18 +105,18 @@ for idx, row in train_df.iterrows():
         elif augmentation == "brightness":
             factor = random.uniform(0.5, 1.5)
             augmented_image = adjust_brightness(image, factor=factor)
-        
+
         # 새로운 이미지 이름을 숫자로 지정하여 일관성 유지
         new_img_name = f"train{current_num:04d}.jpeg"
         new_img_path = os.path.join(train_images_dir, new_img_name)
-        
+
         # 증강 이미지 저장
         augmented_image.save(new_img_path)
-        
+
         # 이미지와 라벨 추가
         augmented_images.append(new_img_name)
         augmented_labels.append(label)
-        
+
         # 숫자 증가
         current_num += 1
 
@@ -125,10 +131,10 @@ train_df = pd.concat([train_df, augmented_df], ignore_index=True)
 train_df.to_csv(train_labels_file, index=False)
 print("증강된 데이터와 라벨이 train_labels.csv에 추가되었습니다.")
 
-train_images_dir = "/home/hayn08/Project/train"
-train_labels_file = "/home/hayn08/Project/train_labels.csv"
-test_images_dir = "/home/hayn08/Project/test"
-answer_sample_file = "/home/hayn08/Project/answer_sample.csv"
+train_images_dir = work_dir / 'train'
+train_labels_file = work_dir / 'train_labels.csv'
+test_images_dir = work_dir / 'test'
+answer_sample_file = work_dir / 'answer_sample.csv'
 
 # Train 라벨 불러오기
 train_df = pd.read_csv(train_labels_file)
@@ -213,21 +219,21 @@ def train_and_evaluate(model, train_loader, val_loader, criterion, optimizer, nu
     best_loss = float('inf')
     best_model_wts = None
     early_stop_counter = 0
-    
+
     for epoch in range(num_epochs):
         model.train()
         running_loss = 0.0
         for images, labels in train_loader:
             images, labels = images.to(device), labels.to(device)
-            
+
             optimizer.zero_grad()
             outputs = model(images)
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
-            
+
             running_loss += loss.item()
-        
+
         print(f"Epoch {epoch+1}/{num_epochs}, Loss: {running_loss/len(train_loader):.4f}")
 
         # Validation 단계에서 F1 Score 및 Loss 계산
@@ -244,18 +250,18 @@ def train_and_evaluate(model, train_loader, val_loader, criterion, optimizer, nu
                 _, preds = torch.max(outputs, 1)
                 val_labels.extend(labels.cpu().numpy())
                 val_preds.extend(preds.cpu().numpy())
-        
+
         # 평균 Validation 손실 계산
         val_loss = val_running_loss / len(val_loader)
         f1 = f1_score(val_labels, val_preds, average='weighted')
         print(f"Validation F1 Score: {f1:.4f}, Validation Loss: {val_loss:.4f}")
-        
+
         # F1 Score가 더 높거나, F1 Score가 같으면서 Loss가 더 낮은 경우 최적 모델 저장
         if f1 > best_f1 or (f1 == best_f1 and val_loss < best_loss):
             best_f1 = f1
             best_loss = val_loss
             best_model_wts = model.state_dict()
-            torch.save(best_model_wts, 'best_model.pth')
+            torch.save(best_model_wts, output_dir / 'best_model.pth')
             print("최적의 모델 가중치가 'best_model.pth'에 저장되었습니다.")
             early_stop_counter = 0  # 개선이 있으면 카운터 초기화
         else:
@@ -271,7 +277,7 @@ def train_and_evaluate(model, train_loader, val_loader, criterion, optimizer, nu
 
 model = train_and_evaluate(model, train_loader, val_loader, criterion, optimizer, num_epochs=100, patience=10)
 
-model.load_state_dict(torch.load('best_model.pth'))
+model.load_state_dict(torch.load(output_dir / 'best_model.pth', weights_only=True))
 print("최적의 모델 가중치를 불러와 테스트를 시작합니다.")
 
 # Test 데이터 예측
@@ -286,7 +292,7 @@ with torch.no_grad():
         outputs = model(images)
         _, preds = torch.max(outputs, 1)
         test_preds.extend(list(zip(img_names, preds.cpu().numpy())))
-        
+
 # 예측 결과를 answer_sample의 "bad" 열에 덮어쓰기
 test_results = pd.DataFrame(test_preds, columns=['file_name', 'bad'])
 test_results['bad'] = test_results['bad'].map({0: 0, 1: 1})
@@ -297,5 +303,6 @@ answer_sample.update(test_results.set_index('file_name'))
 answer_sample.reset_index(inplace=True)
 
 # 결과 저장
-answer_sample.to_csv("검증용1119_swin_transformer_result.csv", index=False)
-print("swin_transformer_result.csv 파일이 저장되었습니다.")
+submission_path = output_dir / "submission.csv"
+answer_sample.to_csv(submission_path, index=False)
+print(f"{submission_path}에 예측 결과를 저장했습니다.")
