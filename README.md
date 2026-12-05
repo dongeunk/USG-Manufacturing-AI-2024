@@ -1,5 +1,5 @@
 
-# USG AI·데이터 제조혁신 경진대회 (2024)
+# [제5차] USG AI·데이터 제조혁신 경진대회
 
 [공식 대회 사이트](https://aifactory.space/ko/competitions/6686)
 
