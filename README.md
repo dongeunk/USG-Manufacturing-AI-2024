@@ -32,11 +32,11 @@
 
 - 원본 이미지마다 Gaussian Noise, Salt & Pepper Noise, Speckle Noise, Brightness Adjustment를 적용했다.
 - 증강 후 총 17,500장(Good 8,105장, Bad 9,395장)을 확보했다.
-- RGB 이미지를 224×224로 변환하고 ImageNet 평균·표준편차로 정규화했다.
+- RGB 이미지를 224×224로 변환하고 사전학습 모델의 입력 조건에 맞게 정규화했다.
 
 ### 모델 및 학습
 
-사전학습 Swin Transformer Base(`swin_base_patch4_window7_224`)의 분류 헤드를 이진 분류에 맞게 변경하고 전체 모델을 미세조정했다.
+사전학습된 Swin Transformer 모델의 마지막 분류 레이어를 정상·불량 두 클래스를 출력하도록 변경하고 학습했다.
 
 | 항목 | 설정 |
 |---|---|
@@ -63,11 +63,11 @@
 
 - Timestamp를 Unix 시간(초)으로 변환
 - 결측값 선형 보간 및 MinMax 정규화
-- 입력 차원을 (N, 1, 32)로 변환 (시간 변수 포함)
+- 모델에 입력할 수 있도록 3차원 배열로 변환
 
 ### 모델 및 학습
 
-Conv1D와 LSTM을 결합한 Autoencoder로 입력을 저차원 표현에 압축하고 원래 입력을 재구성하도록 학습했다.
+Conv1D, Dense, LSTM을 결합해 Encoder와 Decoder를 대칭적으로 구성하고, 입력 데이터를 재구성하도록 학습했다.
 
 ![Conv1D-LSTM Autoencoder 아키텍처](figures/autoencoder_architecture.png)
 
@@ -76,7 +76,7 @@ Conv1D와 LSTM을 결합한 Autoencoder로 입력을 저차원 표현에 압축�
 | Framework | TensorFlow, Keras |
 | 입력 / 출력 | (1, 32) |
 | Conv1D Filters / Kernel Size | 32 / 4 |
-| LSTM Units / Latent Dimension | 4 / 4 |
+| LSTM Units | 4 |
 | Loss / Optimizer | MSE / Adam |
 | Batch Size / Max Epochs | 16 / 20 |
 | 모델 선택 / Early Stopping | 최소 학습 손실 / Patience 5 |
@@ -84,22 +84,11 @@ Conv1D와 LSTM을 결합한 Autoencoder로 입력을 저차원 표현에 압축�
 
 ### 재구성 오차 기반 이상 탐지
 
-각 시점의 입력과 재구성값 사이의 평균제곱오차를 계산했다.
+학습된 모델로 입력 데이터를 예측하고 평균제곱오차(MSE)를 이용해 재구성 오차를 계산했다. 재구성 오차가 설정한 임계값을 초과하면 이상치로 판단했다.
 
-$$
-e_t=\frac{1}{32}\sum_{j=1}^{32}(x_{t,j}-\hat{x}_{t,j})^2
-$$
-
-$$
-\tau=\operatorname{percentile}_{99.54}(\{e_t\}),\qquad
-\hat{y}_t=\mathbf{1}[e_t>\tau]
-$$
-
-재구성 오차의 **99.54 백분위수**를 임계값으로 설정했으며, 제출 설명자료에는 **484개 이상 시점**을 탐지했다고 기록돼 있다.
+당시 설명자료에 따르면 재구성 오차의 **99.54 백분위수**를 임계값으로 설정했을 때 **484개 이상치**가 검출됐으며, 검토한 임계값 중 가장 높은 F2-score를 기록했다.
 
 ![재구성 오차 기반 이상 탐지 개념도 — 실제 실험 분포가 아님](figures/anomaly_detection.png)
-
-평가 지표는 정밀도보다 재현율에 더 큰 비중을 두는 클래스별 F2의 평균(Macro F2)이다.
 
 [중급 코드](task2/conv_lstm_autoencoder.py) · [데이터 및 평가 규정](https://aifactory.space/ko/competitions/6684/data)
 
