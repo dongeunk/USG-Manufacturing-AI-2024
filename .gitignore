@@ -1,0 +1,15 @@
+# Competition materials and generated artifacts
+/data/
+/outputs/
+*.csv
+*.zip
+*.pth
+*.pt
+*.keras
+*.h5
+*.docx
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+.env
