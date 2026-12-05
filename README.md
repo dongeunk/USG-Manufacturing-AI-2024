@@ -9,7 +9,8 @@
 
 ## 1. 대회 개요
 
-울산·경남의 제조 현장 데이터를 바탕으로 AI·데이터 기술을 적용해 실제 제조 문제를 해결하는 대회다. 공식 공고는 울산·경남지역혁신플랫폼 스마트제조ICT사업단과 운영 플랫폼 인공지능팩토리(AIFactory)를 안내한다. 전체 행사 기간은 2024년 10월 21일~12월 5일이며, 두 과제 페이지의 평가 기간은 11월 8일~13일이다. [대회 공고](https://aifactory.space/ko/competitions/6686) · [초급 과제](https://aifactory.space/ko/competitions/6685) · [중급 과제](https://aifactory.space/ko/competitions/6684)
+울산·경남의 제조 현장 데이터를 바탕으로 AI·데이터 기술을 적용해 실제 제조 문제를 해결하는 대회다. 공식 공고는 울산·경남지역혁신플랫폼 스마트제조ICT사업단과 운영 플랫폼 인공지능팩토리(AIFactory)를 안내한다. 
+전체 행사 기간은 2024년 10월 21일~12월 5일이며, 두 과제 페이지의 평가 기간은 11월 8일~13일이다. [대회 공고](https://aifactory.space/ko/competitions/6686) · [초급 과제](https://aifactory.space/ko/competitions/6685) · [중급 과제](https://aifactory.space/ko/competitions/6684)
 
 ## 2. 주요 성과
 
