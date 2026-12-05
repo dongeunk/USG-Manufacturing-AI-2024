@@ -92,11 +92,7 @@ Conv1D, Dense, LSTM을 결합해 Encoder와 Decoder를 대칭적으로 구성하
 
 [중급 코드](task2/conv_lstm_autoencoder.py) · [데이터 및 평가 규정](https://aifactory.space/ko/competitions/6684/data)
 
-## 4. 재현 안내
-
-2024년 대회 당시 코드를 정리했으며, 이번 공개 과정에서 재학습과 재평가는 수행하지 않았다. 실행 조건, 데이터 보호 및 평가 설계상의 한계는 [재현 안내](docs/REPRODUCIBILITY.md)를 참고한다.
-
-## 5. 저장소 구조
+## 4. 저장소 구조
 
 | 경로 | 내용 |
 |---|---|
@@ -104,4 +100,4 @@ Conv1D, Dense, LSTM을 결합해 Encoder와 Decoder를 대칭적으로 구성하
 | [task2/](task2/) | Autoencoder 학습 및 이상 탐지 |
 | [figures/](figures/) | 모델 구조 및 파이프라인 그림 |
 | [tools/](tools/) | 그림 생성 코드 |
-| [docs/](docs/) | 재현 안내 |
+| [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) | 재현 안내 |
